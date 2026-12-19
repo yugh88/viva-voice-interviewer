@@ -9,10 +9,15 @@ Viva runs a structured, real-time voice interview from a shareable link and give
 
 ## Live
 
-- Web: https://viva-voice-interviewer.vercel.app (recruiter sign-in at `/login`; diagrams at `/architecture`)
+- Web: https://viva-voice-interviewer.vercel.app (recruiter sign-in at `/login`, prefilled with the public demo account; diagrams at `/architecture`)
+- Demo video: _link added after recording_
 - API: Render (Singapore), proxied same-origin under `/api`
 - Voice agent: LiveKit Cloud, `ap-south` (India)
 - Database: Neon Postgres (Singapore)
+
+## Non-goals
+
+Out of scope on purpose: ATS integrations, calendar scheduling, video (interviews are voice only, no camera), multi-tenant billing, SSO, coding pads, phone/SIP calls, and languages other than English. The pipeline can take `en-IN` + `hi-IN` code-mix, but the demo is English.
 
 ## Stack
 
