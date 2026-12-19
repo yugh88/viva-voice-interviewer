@@ -1,0 +1,29 @@
+# Render blueprint. The API runs the eval worker loops in-process (VIVA_EMBED_WORKER=1) so the demo fits the
+# free plan; at scale run `python -m viva_worker.main` as its own background worker instead.
+# The voice agent is deployed to LiveKit Cloud (see livekit.toml / docs/RUNBOOK.md).
+services:
+  - type: web
+    name: viva-api
+    runtime: docker
+    dockerfilePath: infra/Dockerfile.python
+    dockerContext: .
+    plan: free
+    region: singapore
+    healthCheckPath: /healthz
+    dockerCommand: sh -c "alembic upgrade head && python scripts/seed.py && uvicorn viva_api.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'"
+    envVars:
+      - { key: VIVA_ENV, value: production }
+      - { key: VIVA_EMBED_WORKER, value: "1" }
+      - { key: DATABASE_URL, sync: false }
+      - { key: LIVEKIT_URL, sync: false }
+      - { key: LIVEKIT_API_KEY, sync: false }
+      - { key: LIVEKIT_API_SECRET, sync: false }
+      - { key: GNANI_API_KEY, sync: false }
+      - { key: GROQ_API_KEY, sync: false }
+      - { key: LLM_MODEL, value: openai/gpt-oss-120b }
+      - { key: VIVA_COMPANY_NAME, value: Gnani.ai }
+      - { key: PUBLIC_WEB_URL, sync: false }
+      - { key: DEMO_RECRUITER_EMAIL, value: recruiter@viva.demo }
+      - { key: DEMO_RECRUITER_PASSWORD, sync: false }
+      - { key: VIVA_SESSION_SECRET, generateValue: true }
+      - { key: ENABLE_CHAOS, value: "true" }
