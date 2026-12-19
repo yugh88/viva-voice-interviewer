@@ -10,7 +10,7 @@ services:
     plan: free
     region: singapore
     healthCheckPath: /healthz
-    dockerCommand: sh -c "alembic upgrade head && python scripts/seed.py && uvicorn viva_api.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'"
+    dockerCommand: sh scripts/start_api.sh
     envVars:
       - { key: VIVA_ENV, value: production }
       - { key: VIVA_EMBED_WORKER, value: "1" }
