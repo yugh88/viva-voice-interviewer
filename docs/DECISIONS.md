@@ -58,3 +58,6 @@ API on 8070 (8000 was taken on the build machine), Postgres on 54329, web on 300
 
 ## Turn detector import
 The multilingual turn detector is imported at module level. Imported lazily, its plugin was not registered when `download-files` ran, so its weights were never cached and every job crashed on start. Found by the end-to-end simulated run.
+
+## Demo login is prefilled on /login (public)
+The sign-in form prefills the demo recruiter account from `NEXT_PUBLIC_DEMO_EMAIL` / `NEXT_PUBLIC_DEMO_PASSWORD` so reviewers get in with one click. This is deliberate and public: anyone who opens /login can use the demo org. Leave both empty to turn it off. Real recruiters sign up for their own org, which the demo account cannot see.

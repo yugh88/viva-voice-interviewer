@@ -11,6 +11,10 @@ import { Button, Card, ErrorState, FieldError, Input, Label } from "@/components
 import { api, errMsg } from "@/lib/api";
 
 const loginSchema = z.object({ email: z.string().email("Enter a valid email."), password: z.string().min(1, "Enter your password.") });
+// Public demo account, prefilled on the sign-in page so reviewers can get in with one click.
+// Set at build time on purpose: anyone who opens /login can use this account.
+const DEMO = { email: process.env.NEXT_PUBLIC_DEMO_EMAIL ?? "", password: process.env.NEXT_PUBLIC_DEMO_PASSWORD ?? "" };
+
 const signupSchema = loginSchema.extend({
   name: z.string().min(1, "Enter your name."),
   org_name: z.string().min(1, "Enter your company name."),
@@ -24,7 +28,10 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [err, setErr] = useState<string | null>(null);
   const schema = mode === "login" ? loginSchema : signupSchema;
   type F = z.infer<typeof signupSchema>;
-  const { register, handleSubmit, formState } = useForm<F>({ resolver: zodResolver(schema as typeof signupSchema) });
+  const { register, handleSubmit, formState } = useForm<F>({
+    resolver: zodResolver(schema as typeof signupSchema),
+    defaultValues: mode === "login" ? { email: DEMO.email, password: DEMO.password } : undefined,
+  });
   const e = formState.errors;
 
   const onSubmit = async (v: F) => {
@@ -42,6 +49,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         <Link href="/" className="mb-8 block text-center text-[20px] font-semibold tracking-tight">Viva</Link>
         <Card className="p-6">
           <h1 className="text-[24px] font-semibold tracking-tight">{mode === "login" ? "Sign in" : "Create your account"}</h1>
+          {mode === "login" && DEMO.password && <p className="mt-2 text-[13px] text-muted">The demo recruiter account is filled in. Just sign in.</p>}
           <form className="mt-5 space-y-4" onSubmit={handleSubmit(onSubmit)} noValidate>
             {mode === "signup" && (
               <>
