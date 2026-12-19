@@ -24,3 +24,6 @@ scripts/sim_audio/*.wav
 docs/BUILD_PROMPT.md
 apps/web/AGENTS.md
 apps/web/CLAUDE.md
+
+# copied from node_modules at install time
+apps/web/public/mediapipe/

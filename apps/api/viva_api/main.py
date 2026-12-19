@@ -16,6 +16,8 @@ from viva_core.logging import setup_logging
 
 from . import livekit_svc as lk
 from .routes_auth import router as auth_router
+from .routes_integrity import public_router as integrity_public_router
+from .routes_integrity import router as integrity_router
 from .routes_ops import router as ops_router
 from .routes_public import router as public_router
 from .routes_review import router as review_router
@@ -38,7 +40,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Viva API", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=lifespan)
-for r in (auth_router, roles_router, public_router, review_router, ops_router):
+for r in (auth_router, roles_router, public_router, review_router, ops_router, integrity_public_router, integrity_router):
     app.include_router(r)
 
 

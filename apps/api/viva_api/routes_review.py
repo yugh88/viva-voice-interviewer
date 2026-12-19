@@ -30,6 +30,7 @@ from viva_core.evaluation.recommend import FORMULA
 from viva_core.jobs import enqueue
 
 from . import livekit_svc as lk
+from .integrity import PROCTOR_EVENT_TYPES, summarize
 from .security import current_user, org_guard
 
 router = APIRouter(prefix="/api", tags=["review"])
@@ -112,7 +113,8 @@ async def review(sid: UUID, user: User = Depends(current_user), db: AsyncSession
             "tts_ttfb_ms": m.tts_ttfb_ms, "eou_delay_ms": m.eou_delay_ms, "stt_latency_ms": m.stt_latency_ms,
             "interrupted": m.interrupted, "at": m.created_at.isoformat(),
         } for m in sorted(metrics.values(), key=lambda m: m.turn_seq)],
-        "events": [{"type": e.type, "detail": e.detail, "at": e.created_at.isoformat()} for e in events],
+        "events": [{"type": e.type, "detail": e.detail, "at": e.created_at.isoformat()} for e in events if e.type not in PROCTOR_EVENT_TYPES],
+        "integrity": summarize([e for e in events if e.type in PROCTOR_EVENT_TYPES]),
         "decisions": [{"decision": d.decision, "note": d.note, "by": u.name, "overridden": d.overridden,
                        "ai_recommendation": d.ai_recommendation_at_time, "at": d.created_at.isoformat()} for d, u in decisions],
     }

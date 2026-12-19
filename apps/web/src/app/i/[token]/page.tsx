@@ -127,6 +127,7 @@ export default function CandidatePage() {
           <Card className="mt-6 space-y-4 p-6 text-[15px]">
             <div className="flex gap-3"><ShieldCheck className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden /><div>
               <p><strong>What is recorded:</strong> your voice is processed live to transcribe what you say. The transcript is stored; the raw audio is not.</p>
+              <p className="mt-2"><strong>Camera:</strong> a small preview of your camera stays on screen during the interview. It checks, on your device, whether your face is visible, where you&apos;re looking, and whether a phone or another person is in view. Video is not uploaded. We store those measurements and a few small still images taken when something is detected, so the hiring team can review them. They are signals, not proof, and a person decides.</p>
               <p className="mt-2"><strong>How it&apos;s used:</strong> the {d.company} hiring team reviews the transcript and an AI-generated summary that quotes your answers. <strong>A person makes the final decision.</strong></p>
               <p className="mt-2"><strong>How long we keep it:</strong> {d.retention_days} days, then it is deleted. You can ask the hiring team to delete it sooner.</p>
               <p className="mt-2"><strong>Questions or need another format?</strong> Reply to your invitation email and the team will help, including an interview with a person instead.</p>
@@ -134,7 +135,7 @@ export default function CandidatePage() {
           </Card>
           <label className="mt-6 flex cursor-pointer items-start gap-3">
             <Checkbox checked={agree} onCheckedChange={(v) => setAgree(v === true)} aria-describedby="consent-text" />
-            <span id="consent-text">I understand that I&apos;ll talk with an AI interviewer, and I agree to my voice being transcribed and reviewed as described above.</span>
+            <span id="consent-text">I understand that I&apos;ll talk with an AI interviewer, and I agree to my voice being transcribed and my camera being checked on my device, as described above.</span>
           </label>
           {err && <div className="mt-4"><ErrorState message={err} /></div>}
           <div className="mt-8 flex justify-end"><Button size="lg" onClick={consent} disabled={!agree} loading={busy}>I agree and start</Button></div>

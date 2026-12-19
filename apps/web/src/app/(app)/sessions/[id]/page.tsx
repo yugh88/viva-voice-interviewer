@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { DecisionChip, RecChip, StatusChip } from "@/components/recruiter/chips";
+import { type Integrity, IntegrityPanel, integrityChip } from "@/components/recruiter/integrity-panel";
 import { LatencyChart } from "@/components/recruiter/latency-chart";
 import { Button, Card, Chip, Dialog, DialogClose, DialogContent, DialogTrigger, ErrorState, Skeleton, Tabs, TabsContent, TabsList, TabsTrigger, Textarea, Tip } from "@/components/ui";
 import { api, errMsg } from "@/lib/api";
@@ -27,6 +28,7 @@ type Review = {
   metrics: { turn_seq: number; voice_to_voice_ms: number | null; llm_ttft_ms: number | null; tts_ttfb_ms: number | null; eou_delay_ms: number | null; stt_latency_ms: number | null; interrupted: boolean; at: string }[];
   events: { type: string; detail: Record<string, unknown>; at: string }[];
   decisions: { decision: string; note: string; by: string; overridden: boolean; ai_recommendation: string | null; at: string }[];
+  integrity?: Integrity;
 };
 
 const FLAG_LABEL: Record<string, string> = {
@@ -82,6 +84,7 @@ export default function ReviewPage() {
               {r.candidate.is_simulated && <Chip>Simulated candidate</Chip>}
               <StatusChip status={r.session.status} />
               {r.session.is_partial && <Chip tone="warn">Partial transcript</Chip>}
+              {integrityChip(r.integrity)}
             </div>
             <p className="mt-1 text-muted">{r.role.title} · plan v{r.plan.version} · <span className="tabular font-mono">{fmtDuration(r.session.duration_s)}</span> · {r.session.end_reason ? `ended: ${r.session.end_reason.replaceAll("_", " ")}` : fmtDate(r.session.started_at)}</p>
           </div>
@@ -122,7 +125,7 @@ export default function ReviewPage() {
       </Card>
 
       <Tabs defaultValue="score">
-        <TabsList><TabsTrigger value="score">Scorecard</TabsTrigger><TabsTrigger value="quality">Session quality</TabsTrigger><TabsTrigger value="audit">Audit</TabsTrigger></TabsList>
+        <TabsList><TabsTrigger value="score">Scorecard</TabsTrigger><TabsTrigger value="integrity">Integrity</TabsTrigger><TabsTrigger value="quality">Session quality</TabsTrigger><TabsTrigger value="audit">Audit</TabsTrigger></TabsList>
 
         <TabsContent value="score" className="mt-4">
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
@@ -145,6 +148,10 @@ export default function ReviewPage() {
             </section>
             <Transcript turns={r.turns} hl={hl} />
           </div>
+        </TabsContent>
+
+        <TabsContent value="integrity" className="mt-4">
+          <IntegrityPanel sessionId={id} data={r.integrity} />
         </TabsContent>
 
         <TabsContent value="quality" className="mt-4 space-y-4">

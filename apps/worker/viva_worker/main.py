@@ -189,6 +189,8 @@ async def retention() -> None:
     async with get_sessionmaker()() as db:
         old = select(InterviewSession.id).where(InterviewSession.ended_at < now() - timedelta(days=days))
         n = (await db.execute(delete(Turn).where(Turn.session_id.in_(old)))).rowcount
+        # camera stills are personal data too: same retention window as the transcript
+        await db.execute(delete(SessionEvent).where(SessionEvent.session_id.in_(old), SessionEvent.type == "proctor_snapshot"))
         await db.commit()
         if n:
             log.info("retention deleted %s turns", n)

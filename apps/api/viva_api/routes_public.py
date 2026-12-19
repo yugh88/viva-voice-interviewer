@@ -34,7 +34,7 @@ from .security import ip_hash, new_token, public_limiter, sha256
 log = logging.getLogger("viva.public")
 router = APIRouter(prefix="/api/public", tags=["candidate"])
 
-CONSENT_VERSION = "2026-12-v1"
+CONSENT_VERSION = "2026-12-v2"  # v2 adds camera integrity monitoring
 LIVE_STATUSES = (SessionStatus.live, SessionStatus.paused_disconnected)
 
 

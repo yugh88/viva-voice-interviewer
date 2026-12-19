@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Button, Dialog, DialogClose, DialogContent, DialogTrigger } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { CameraPip } from "./camera-pip";
 import { type OrbState, VoiceOrb } from "./voice-orb";
 
 type TokenResp = { token: string; url: string; room: string; agent: string } | { waiting: true; position: number; active: number; capacity: number };
@@ -218,7 +219,7 @@ function useAgentState(room: Room) {
   return s;
 }
 
-function LiveStage({ sessionId, roleTitle, sections, onEnded, roomPhase, graceLeft, agentGone, endedRef, room }: LiveProps & {
+function LiveStage({ sessionId, resume, roleTitle, sections, onEnded, roomPhase, graceLeft, agentGone, endedRef, room }: LiveProps & {
   roomPhase: string; graceLeft: number; agentGone: boolean; endedRef: React.MutableRefObject<boolean>; room: Room;
 }) {
   const va = useVoiceAssistant();
@@ -351,6 +352,8 @@ function LiveStage({ sessionId, roleTitle, sections, onEnded, roomPhase, graceLe
         </Dialog>
       </footer>
       <p className="mt-3 text-center text-[12px] text-muted">Press <kbd className="rounded border border-border bg-surface px-1 font-mono">Space</kbd> to mute or unmute</p>
+
+      <CameraPip sessionId={sessionId} resume={resume} />
 
       {/* reconnecting overlays */}
       <AnimatePresence>
