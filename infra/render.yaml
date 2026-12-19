@@ -1,0 +1,41 @@
+# Render blueprint: API (web), eval worker and voice agent (background workers), one Docker image.
+services:
+  - type: web
+    name: viva-api
+    runtime: docker
+    dockerfilePath: infra/Dockerfile.python
+    dockerContext: .
+    plan: starter
+    healthCheckPath: /healthz
+    preDeployCommand: alembic upgrade head && python scripts/seed.py
+    envVars: &env
+      - { key: VIVA_ENV, value: production }
+      - { key: DATABASE_URL, sync: false }
+      - { key: LIVEKIT_URL, sync: false }
+      - { key: LIVEKIT_API_KEY, sync: false }
+      - { key: LIVEKIT_API_SECRET, sync: false }
+      - { key: GNANI_API_KEY, sync: false }
+      - { key: GROQ_API_KEY, sync: false }
+      - { key: LLM_MODEL, value: openai/gpt-oss-120b }
+      - { key: VIVA_COMPANY_NAME, value: Gnani.ai }
+      - { key: PUBLIC_WEB_URL, sync: false }
+      - { key: DEMO_RECRUITER_EMAIL, sync: false }
+      - { key: DEMO_RECRUITER_PASSWORD, sync: false }
+      - { key: VIVA_SESSION_SECRET, generateValue: true }
+      - { key: ENABLE_CHAOS, value: "true" }
+  - type: worker
+    name: viva-eval-worker
+    runtime: docker
+    dockerfilePath: infra/Dockerfile.python
+    dockerContext: .
+    plan: starter
+    dockerCommand: python -m viva_worker.main
+    envVars: *env
+  - type: worker
+    name: viva-agent
+    runtime: docker
+    dockerfilePath: infra/Dockerfile.python
+    dockerContext: .
+    plan: standard
+    dockerCommand: python -m viva_agent.main start
+    envVars: *env

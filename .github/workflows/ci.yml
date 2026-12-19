@@ -1,0 +1,41 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: viva, POSTGRES_PASSWORD: viva, POSTGRES_DB: viva }
+        ports: ["54329:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://viva:viva@localhost:54329/viva
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -e ".[dev]" python-multipart email-validator psutil python-dotenv
+      - run: ruff check packages apps/api apps/agent apps/worker tests scripts
+      - run: mypy
+      - run: alembic upgrade head
+      - run: pytest -q -m "not live"
+      - name: injection test set (live LLM, runs when the secret is configured)
+        if: env.GROQ_API_KEY != ''
+        run: pytest -q -m live tests/eval
+      - run: python scripts/contrast_check.py
+  web:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/web } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: pnpm, cache-dependency-path: apps/web/pnpm-lock.yaml }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm exec tsc --noEmit
+      - run: pnpm build
+      - name: no secrets in client bundle
+        run: "! grep -rE 'GNANI_API_KEY|LIVEKIT_API_SECRET|GROQ_API_KEY|gsk_[A-Za-z0-9]{20}' .next/static"
