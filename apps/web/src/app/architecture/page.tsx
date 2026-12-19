@@ -10,14 +10,16 @@ const SECTIONS = [
   ["state", "Interview state machine"],
   ["resilience", "Resilience flows"],
   ["evaluation", "Evaluation pipeline"],
+  ["integrity", "Integrity monitoring"],
   ["data", "Data model"],
   ["scale", "Scaling to 10,000+ interviews"],
+  ["hosting", "Hosting today"],
   ["roadmap", "Built vs roadmap"],
 ] as const;
 
 const D = {
   context: `flowchart LR
-  C[Candidate browser] -- HTTPS --> W[Next.js web<br/>Vercel]
+  C[Candidate browser<br/>camera self-view + on-device checks] -- HTTPS --> W[Next.js web<br/>Vercel]
   R[Recruiter browser] -- HTTPS --> W
   W -- same-origin proxy /api --> A[FastAPI API]
   C <-- WebRTC audio + data --> LK[(LiveKit Cloud SFU<br/>TURN, rooms, dispatch)]
@@ -29,7 +31,19 @@ const D = {
   AG -- turns, state, leases, metrics --> PG[(Postgres)]
   A --> PG
   EW[Eval worker] -- SKIP LOCKED jobs --> PG
-  EW -- extraction + scoring --> LLM`,
+  EW -- extraction + scoring --> LLM
+  C -- integrity counters + stills --> W`,
+  integrity: `flowchart LR
+  CAM[Camera] --> MP[MediaPipe in the browser<br/>face landmarks + object detection]
+  MP -- every 250 ms --> CNT[Counters<br/>face · gaze · person · phone · tab]
+  MP -- when a signal starts --> ST[One small still<br/>192x144 JPEG]
+  CNT -- every 10 s --> API[POST /proctor<br/>rate-limited, validated]
+  ST --> API
+  API --> PG[(session_events<br/>max 12 stills, retention)]
+  PG --> REV[Review: Integrity tab<br/>signals, not proof]
+  REV --> MARK[Recruiter marks<br/>suspected or cleared, audited]
+  classDef code fill:#D5ECE8,stroke:#2F8F83;
+  class MP,CNT,API,REV code;`,
   pipeline: `sequenceDiagram
   autonumber
   participant Cand as Candidate mic
@@ -192,7 +206,7 @@ export default function ArchitecturePage() {
         <main id="main" className="min-w-0 max-w-[860px] space-y-14">
           <div>
             <h1 className="text-[44px] font-semibold leading-tight tracking-tight">How Viva <span className="display-accent text-accent">works</span>.</h1>
-            <p className="mt-3 text-[17px] text-muted">A browser talks to a LiveKit room over WebRTC. A Python agent in that room runs Gnani speech-to-text, a deterministic interview orchestrator with an LLM for phrasing, and Gnani text-to-speech. Everything that matters is written to Postgres so any process can die without losing the interview. A separate worker turns the transcript into an evidence-backed scorecard.</p>
+            <p className="mt-3 text-[17px] text-muted">A browser talks to a LiveKit room over WebRTC. A Python agent in that room runs Gnani speech-to-text, a deterministic interview orchestrator with an LLM for phrasing, and Gnani text-to-speech. Everything that matters is written to Postgres so any process can die without losing the interview. A separate worker turns the transcript into an evidence-backed scorecard, and an optional on-device camera check gives the recruiter integrity signals to review.</p>
           </div>
 
           <Section id="context" title="1. System context">
@@ -231,12 +245,19 @@ export default function ArchitecturePage() {
             <Why>Trust is the product. An LLM summary that might invent a quote is worse than no summary. Making verification deterministic means &ldquo;100% of displayed quotes are real&rdquo; is a property of the code, not a hope.</Why>
           </Section>
 
-          <Section id="data" title="6. Data model">
+          <Section id="integrity" title="6. Integrity monitoring">
+            <Mermaid chart={D.integrity} label="Integrity monitoring flowchart, from the candidate's camera to the recruiter's review" />
+            <p>During the live interview a small, draggable camera self-view sits in the corner. MediaPipe runs in the candidate&apos;s browser and measures face visibility, head and eye direction, a second face or person, a phone in view, and tab or window switches. Look-aways under 2 s are ignored, because people look away to think. Video is never uploaded. The browser posts time counters every 10 s, and a single small still when a signal starts. The API keeps at most 12 stills per session and deletes them with the transcript at retention.</p>
+            <p>The recruiter&apos;s Integrity tab shows the totals, a timeline, the stills and a &ldquo;worth a look&rdquo; list based on fixed thresholds, then lets them mark the interview as suspected cheating or cleared, with a note. If the camera is denied, the interview still runs and the recruiter sees &ldquo;Camera off&rdquo;.</p>
+            <Why>There is no &ldquo;cheating %&rdquo; or &ldquo;truth %&rdquo;. No method can measure honesty from a webcam, and a number would be invented and unfair to people who look away to think, wear glasses or have a disability. Raw measurements plus a human judgement are honest. They never change the AI score or recommendation, and they never auto-reject.</Why>
+          </Section>
+
+          <Section id="data" title="7. Data model">
             <Mermaid chart={D.data} label="Entity relationship diagram of the core tables" />
             <p>Rubrics and plans are versioned and immutable once locked. A content hash of the plan snapshot is stored on every session, so audits can prove which questions and anchors a candidate faced. Jobs, leases and events live in the same Postgres, so there is one datastore to run.</p>
           </Section>
 
-          <Section id="scale" title="7. Scaling to 10,000+ concurrent interviews">
+          <Section id="scale" title="8. Scaling to 10,000+ concurrent interviews">
             <Mermaid chart={D.scale} label="Scaled deployment topology" />
             <ul className="list-disc space-y-2 pl-5">
               <li><strong>Agent workers are stateless</strong> (state is in Postgres), so they scale horizontally and LiveKit dispatch load-balances jobs. Sizing: <code className="font-mono">workers = concurrent × cpu_per_session ÷ cpu_per_worker × headroom</code>.{" "}
@@ -250,18 +271,30 @@ export default function ArchitecturePage() {
             </ul>
           </Section>
 
-          <Section id="roadmap" title="8. What's built vs roadmap">
+          <Section id="hosting" title="9. Hosting today">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/diagrams/system-architecture.svg" alt="Hand-drawn system architecture: candidate and recruiter browsers, Vercel, Render FastAPI with the evaluation worker, Neon Postgres, LiveKit Cloud SFU and voice agent, Gnani and Groq" className="w-full rounded-[12px] border border-border" />
+            <ul className="list-disc space-y-2 pl-5">
+              <li><strong>Web</strong> on Vercel, built from <code>apps/web</code> on every push to <code>main</code>.</li>
+              <li><strong>API</strong> on Render (Singapore), Docker, with the evaluation worker loops in the same process. It migrates and seeds on start. The free instance sleeps when idle, so the first request can take about 30 s.</li>
+              <li><strong>Voice agent</strong> on LiveKit Cloud in India (<code>ap-south</code>), next to the SFU and close to candidates.</li>
+              <li><strong>Postgres</strong> on Neon (Singapore), using the direct connection because asyncpg prepared statements don&apos;t work through PgBouncer.</li>
+            </ul>
+            <Why>Everything is managed and on free tiers for the demo, with the real-time path (SFU and agent) in India and the stateful parts in Singapore. The agent only talks to Postgres once per turn and off the audio loop, so the cross-region hop doesn&apos;t add to voice latency.</Why>
+          </Section>
+
+          <Section id="roadmap" title="10. What's built vs roadmap">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="rounded-[12px] border border-border bg-surface p-5">
                 <p className="smallcaps text-success-ink">Built</p>
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-[15px]">
-                  <li>Consent gate (API refuses room tokens without consent)</li><li>Live voice interview with barge-in and false-interruption resume</li><li>Deterministic orchestrator: time budget, probes, must-have priority</li><li>Refresh, network drop and agent-crash recovery with leases</li><li>Admission control and waiting room</li><li>Evidence extraction with deterministic quote verification</li><li>Three-sample scoring, flags, deterministic recommendation</li><li>Review page with evidence-to-transcript highlighting</li><li>/ops with per-turn latency from real sessions</li><li>Recruiter role, rubric, plan lock and invite flow</li>
+                  <li>Consent gate (API refuses room tokens without consent)</li><li>Live voice interview with barge-in and false-interruption resume</li><li>Deterministic orchestrator: time budget, probes, must-have priority</li><li>Refresh, network drop and agent-crash recovery with leases</li><li>Admission control and waiting room</li><li>Evidence extraction with deterministic quote verification</li><li>Three-sample scoring, flags, deterministic recommendation</li><li>Review page with evidence-to-transcript highlighting</li><li>/ops with per-turn latency from real sessions</li><li>Recruiter role, rubric, plan lock and invite flow</li><li>On-device camera integrity signals with recruiter review and marking</li>
                 </ul>
               </div>
               <div className="rounded-[12px] border border-border bg-surface p-5">
                 <p className="smallcaps text-muted">Roadmap</p>
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-[15px]">
-                  <li>Diarisation to detect a second voice</li><li>Audio recording egress and playback</li><li>Question-variant rotation per session</li><li>ATS webhooks and calendar scheduling</li><li>Multilingual interviews (en-IN + hi-IN code-mix is supported by the STT; demo is English)</li><li>Distributed admission control (Redis) and shared Gnani buckets</li><li>Second evaluation model for cross-model agreement</li>
+                  <li>Diarisation to detect a second voice</li><li>Audio recording egress and playback</li><li>Question-variant rotation per session</li><li>ATS webhooks and calendar scheduling</li><li>Multilingual interviews (en-IN + hi-IN code-mix is supported by the STT; demo is English)</li><li>Distributed admission control (Redis) and shared Gnani buckets</li><li>Second evaluation model for cross-model agreement</li><li>Calibrating integrity thresholds on real sessions, and a lighter model for low-end devices</li>
                 </ul>
               </div>
             </div>
