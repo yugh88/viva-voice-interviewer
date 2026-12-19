@@ -49,3 +49,12 @@ Gnani's primary `#6C62ED` is 4.26:1 against white text, which fails WCAG AA for 
 
 ## Local ports
 API on 8070 (8000 was taken on the build machine), Postgres on 54329, web on 3000.
+
+## Hosting for the demo
+- **Agent on LiveKit Cloud (`ap-south`)**, built from the root `Dockerfile`; model weights are baked into the image. The free Build plan allows one deployed agent and 5 concurrent agent sessions.
+- **API on Render free plan with the eval worker embedded** (`VIVA_EMBED_WORKER=1` runs the worker loops in the API process). Free background workers don't exist on Render; at scale the worker runs as its own service (`python -m viva_worker.main`). Trade-off: the free instance sleeps after inactivity, so the first request after a pause takes longer.
+- **Neon direct (unpooled) connection**: asyncpg's prepared statements don't work through PgBouncer in transaction mode.
+- Local development registers the agent as `viva-interviewer-local` so jobs dispatched by the deployed API never land on a laptop agent with a different database.
+
+## Turn detector import
+The multilingual turn detector is imported at module level. Imported lazily, its plugin was not registered when `download-files` ran, so its weights were never cached and every job crashed on start. Found by the end-to-end simulated run.

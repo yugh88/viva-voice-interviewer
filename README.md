@@ -7,6 +7,13 @@ Viva runs a structured, real-time voice interview from a shareable link and give
 - **Ops:** `/ops` shows measured voice-to-voice, end-of-turn, LLM time-to-first-token and TTS time-to-first-byte p50/p95, interruptions, reconnects, recoveries, Gnani 429s, evaluation success and quote hallucination rate.
 - **Architecture:** `/architecture` has diagrams and the reasoning behind each design choice.
 
+## Live
+
+- Web: https://viva-voice-interviewer.vercel.app (recruiter sign-in at `/login`; diagrams at `/architecture`)
+- API: Render (Singapore), proxied same-origin under `/api`
+- Voice agent: LiveKit Cloud, `ap-south` (India)
+- Database: Neon Postgres (Singapore)
+
 ## Stack
 
 | Layer | Choice |
@@ -15,7 +22,7 @@ Viva runs a structured, real-time voice interview from a shareable link and give
 | API | FastAPI, SQLAlchemy 2 async, Alembic, argon2, Postgres |
 | Voice agent | LiveKit Agents 1.9 (Python) · Gnani Prisma STT (streaming WS) · Gnani Timbre TTS · Groq LLM (OpenAI-compatible) · Silero VAD · multilingual turn detector |
 | Evaluation worker | Postgres `SKIP LOCKED` job queue · two-pass LLM pipeline · rapidfuzz quote verification |
-| Hosting | Vercel (web) · Render (API, worker, agent) · LiveKit Cloud (SFU + dispatch) · Neon (Postgres) |
+| Hosting | Vercel (web) · Render (API + embedded eval worker) · LiveKit Cloud (SFU, dispatch, hosted agent) · Neon (Postgres) |
 
 ## Repository layout
 

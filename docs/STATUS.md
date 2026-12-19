@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-19.
+Last updated: 2026-12-20.
 
 ## Verified locally (ran, passed)
 - `pytest -m "not live"`: 27 passed (orchestrator rules, quote verification, recommendation, blinding, injection-span rejection, stub-LLM pipeline, lease concurrency on real Postgres).
@@ -11,11 +11,14 @@ Last updated: 2026-12-19.
 - WCAG contrast check: all token pairs pass.
 - Client bundle scanned: no secrets.
 
-## Not yet verified (needs provider keys)
-- The live voice path end to end (Gnani STT/TTS, LiveKit room, Groq LLM). `scripts/smoke_providers.py` reports all three as not configured.
-- Latency numbers, barge-in feel, recovery timings, CPU per session: none measured, so none are quoted anywhere.
+- Provider round trips with real keys (`scripts/smoke_providers.py`): Gnani TTS ~0.9–1.1 s for a 20-word sentence, Gnani STT ~0.5 s with an exact transcript, Groq `gpt-oss-120b` JSON call ~0.5–0.9 s, LiveKit API reachable.
+- Simulated candidate (`scripts/sim_candidate.py`) against the local stack: invite → session → consent → token → LiveKit room → agent joined, spoke the greeting with the AI disclosure, and Gnani STT transcribed the candidate's speech. This run found and fixed the turn-detector weights bug (see DECISIONS).
+- Deployed: web on Vercel, API on Render, agent on LiveKit Cloud (`ap-south`), database on Neon (migrated and seeded).
+
+## Not yet verified
+- A complete interview through to the scorecard. The simulated candidate did not wait for the agent's replies, so the reply path was not exercised; testing was stopped there to save provider quota. The first full real session will be the recorded demo.
+- Latency percentiles, barge-in feel, recovery timings, CPU per session: not measured yet, so not quoted. They will come from `/ops` after real sessions.
 - Live injection test set (marked `live`).
-- Deployment to Vercel / Render / LiveKit Cloud / Neon.
 
 ## Known gaps / roadmap
 Diarisation (second voice), audio recording, question-variant rotation, ATS webhooks, multilingual interviews, distributed admission control and shared Gnani buckets, Playwright end-to-end tests, a scripted simulated candidate.
