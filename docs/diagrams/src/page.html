@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>
+<script>window.EXCALIDRAW_ASSET_PATH = "/node_modules/@excalidraw/utils/dist/prod/";</script>
+<script type="module">
+import { exportScene } from "/node_modules/@excalidraw/utils/dist/prod/index.js";
+import { scene, DIAGRAMS } from "/diagrams.js";
+const f = new FontFace("Excalifont", "url(/node_modules/@excalidraw/utils/dist/prod/assets/Excalifont.ttf)");
+await f.load(); document.fonts.add(f);
+const out = {};
+for (const [name, build] of Object.entries(DIAGRAMS)) {
+  const elements = scene(build);
+  const appState = { viewBackgroundColor: "#f8f9fa", exportBackground: true, exportWithDarkMode: false };
+  const svg = await exportScene({ type: "svg", data: { elements, appState, files: {} }, config: { padding: 32 } });
+  out[name] = { svg: svg.outerHTML.replace(/&nbsp;/g, "&#160;"), scene: { type: "excalidraw", version: 2, source: "https://excalidraw.com", elements, appState: { viewBackgroundColor: "#f8f9fa", gridSize: null }, files: {} } };
+}
+window.__out = out;
+</script></body></html>

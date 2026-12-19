@@ -3,7 +3,7 @@
 Last updated: 2026-12-20.
 
 ## Verified locally (ran, passed)
-- `pytest -m "not live"`: 27 passed (orchestrator rules, quote verification, recommendation, blinding, injection-span rejection, stub-LLM pipeline, lease concurrency on real Postgres).
+- `pytest -m "not live"`: 32 passed (orchestrator rules, quote verification, recommendation, blinding, injection-span rejection, stub-LLM pipeline, lease concurrency on real Postgres, integrity summaries and still validation).
 - `ruff`, `mypy --strict` (orchestrator + evaluation), ESLint, `tsc`, `next build` (12 routes): clean.
 - Alembic migration applies (26 tables); seed is idempotent.
 - API smoke (`scripts/smoke_api.sh`): login, invite info, token refused before consent (403), second browser refused (409), auth required (401), ops summary.
@@ -13,6 +13,7 @@ Last updated: 2026-12-20.
 
 - Provider round trips with real keys (`scripts/smoke_providers.py`): Gnani TTS ~0.9–1.1 s for a 20-word sentence, Gnani STT ~0.5 s with an exact transcript, Groq `gpt-oss-120b` JSON call ~0.5–0.9 s, LiveKit API reachable.
 - Simulated candidate (`scripts/sim_candidate.py`) against the local stack: invite → session → consent → token → LiveKit room → agent joined, spoke the greeting with the AI disclosure, and Gnani STT transcribed the candidate's speech. This run found and fixed the turn-detector weights bug (see DECISIONS).
+- Camera integrity monitoring in headless Chrome with a fake camera: MediaPipe WASM and models load under the production CSP, sampling runs, the self-view reports "We can't see your face" for the test pattern, and counters post every 10 s. Face, gaze, phone and person detection on a real face are not verified yet; the first real session will show them.
 - Deployed: web on Vercel, API on Render, agent on LiveKit Cloud (`ap-south`), database on Neon (migrated and seeded).
 
 ## Not yet verified
