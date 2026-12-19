@@ -243,12 +243,17 @@ async def beat() -> None:
         await db.commit()
 
 
+async def run_loops() -> None:
+    """All worker loops. Also embedded in the API process when VIVA_EMBED_WORKER=1 (single-service hosting)."""
+    log.info("worker started")
+    await asyncio.gather(job_loop(), job_loop(), every(5, recover_orphans), every(60, expire_sessions), every(3600, retention), every(10, beat))
+
+
 async def main() -> None:
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGTERM, signal.SIGINT):
         loop.add_signal_handler(sig, stop.set)
-    log.info("worker started")
-    await asyncio.gather(job_loop(), job_loop(), every(5, recover_orphans), every(60, expire_sessions), every(3600, retention), every(10, beat))
+    await run_loops()
 
 
 if __name__ == "__main__":

@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+import asyncio
 import logging
+import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -20,7 +24,20 @@ from .routes_roles import router as roles_router
 setup_logging("api")
 log = logging.getLogger("viva.api")
 
-app = FastAPI(title="Viva API", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json")
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    task = None
+    if os.environ.get("VIVA_EMBED_WORKER") == "1":
+        from viva_worker.main import run_loops
+
+        task = asyncio.create_task(run_loops())
+        log.info("embedded eval worker started")
+    yield
+    if task:
+        task.cancel()
+
+
+app = FastAPI(title="Viva API", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=lifespan)
 for r in (auth_router, roles_router, public_router, review_router, ops_router):
     app.include_router(r)
 
