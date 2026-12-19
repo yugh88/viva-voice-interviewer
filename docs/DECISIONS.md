@@ -1,0 +1,51 @@
+# Decisions
+
+Each entry: the decision, why, and what it costs.
+
+## Voice transport: LiveKit (WebRTC) rather than raw WebSockets
+Echo cancellation, jitter buffers, Opus, ICE restarts and TURN fallback come built in; LiveKit Agents provides VAD, turn detection, interruption handling and explicit dispatch. Cost: a dependency on LiveKit Cloud (free Build plan allows 5 concurrent cloud agent sessions).
+
+## Deterministic orchestrator; the LLM only phrases and judges through tools
+`packages/core/viva_core/orchestrator.py` owns phases, the clock, the item queue, probe limits and time cuts. The LLM calls `assess_answer`, `ask_probe`, `advance`, `repeat_or_rephrase`, `end_interview`; every call is validated (a third probe, or a probe past the item budget, becomes an advance). Coverage arguments were merged into `ask_probe`/`advance` so one tool call per turn does both. Why: fairness (same plan for everyone), testability (15 unit tests), and resumability (state is JSON). Cost: less conversational freedom than a free-form agent.
+
+## Active-time clock
+The clock pauses while the candidate is disconnected or the agent is away, so a crash does not eat the candidate's time. Low-time rule at ≤ 2 min keeps only uncovered must-haves; 45 s grace after time is up; an item over budget by 30 s is force-advanced.
+
+## Gnani plugin behaviour (verified in installed source, livekit-plugins-gnani 1.9.6)
+- STT: WebSocket `wss://api.vachana.ai/stt/v3/stream`; finals only; reconnects transparently when the server closes the socket (15-minute / idle). Model set explicitly to `prisma-v3.0` (the plugin default is v2.5).
+- TTS: `SynthesizeStream` waits for the full flushed text before opening one socket per segment, which would add the whole LLM generation time to latency. We wrap the TTS in `tts.StreamAdapter` so each sentence is synthesised as soon as it is complete. Model `timbre-v3.0`, voice `Avinash` (plugin defaults are v2.5 / Pranav).
+- There is no cancel message; interruption closes the socket.
+- Rate limit: a process-wide token bucket (burst 2, 1/s) gates every new Gnani connection; REST calls retry 429 with jittered backoff.
+
+## Turn-taking parameters
+Multilingual turn detector over STT finals; endpointing min 0.7 s / max 4.5 s (candidates think); VAD interruptions need 0.55 s of speech; false interruptions resume after 1.5 s; preemptive generation off (it would speak over a thinking pause). STT latency on /ops is the end-of-utterance `transcription_delay`, since Gnani gives no partials.
+
+## Persistence: one transaction per turn, written off the audio path
+The agent's ordered async write queue commits each turn together with the orchestrator snapshot, so any crash leaves a consistent resume point and the audio loop never blocks on the database.
+
+## Recovery: lease + generation, two triggers
+`agent_leases` holds owner, heartbeat (3 s) and TTL (10 s). `request_recovery` takes a row lock, bumps the generation and marks it pending, so concurrent callers do nothing; the dispatched agent must claim with that generation, so a late stale agent loses. Triggers: the candidate browser polls `/recover` when the agent leaves; the worker sweeps every 5 s. Tested: 20 parallel recover calls produce exactly one dispatch.
+
+## Job queue in Postgres (`SKIP LOCKED`)
+One datastore to run; dedupe keys make evaluation enqueue idempotent; retries with backoff (max 3). At scale this moves to SQS or Redis Streams (see /architecture).
+
+## Evaluation: verify quotes in code, score only on verified evidence
+Pass A extracts verbatim quotes per competency; code verifies each (exact substring after normalisation, else rapidfuzz `partial_ratio_alignment` ≥ 92 snapped to the exact span; minimum 8 characters; never from interviewer turns or injection sentences). Pass B scores with 3 samples at temperature 0.4 using only verified quotes and anchors; median; a score without verified evidence is forced to null. Recommendation is a formula (weighted mean; advance ≥ 3.0, hold ≥ 2.4; a must-have at 1 → do not advance; a must-have null → needs human review). Cost: two LLM passes and four calls per evaluation.
+
+## Blinding and untrusted data
+The evaluator sees no name or email; the transcript is in a delimited block declared as untrusted. A 9-case injection test set runs against the live model in CI when the key is present.
+
+## Model: Groq `openai/gpt-oss-120b`
+Fast time to first token through an OpenAI-compatible API, with good tool calling. Reasoning effort is `low` in the live loop and `medium` for evaluation. An `EVAL_LLM_SECOND_MODEL` can add a cross-model sample.
+
+## Web: same-origin proxy, httpOnly cookies
+Next.js rewrites `/api/*` to the API, so there is no CORS surface and cookies stay httpOnly and SameSite=Lax. The resume secret is a cookie scoped to `/api/public` with a header fallback from sessionStorage.
+
+## Next.js: `cacheComponents` / partial prefetching disabled
+With them on, Activity keeps hidden routes mounted, which could keep a live microphone and LiveKit room alive after navigating away from the interview. Correctness wins over prefetch speed here.
+
+## Brand colour and contrast
+Gnani's primary `#6C62ED` is 4.26:1 against white text, which fails WCAG AA for button labels. `--accent` is `#5B51E0` (5.30:1); `#6C62ED` is kept as `--accent-brand` for the voice orb. `scripts/contrast_check.py` checks all token pairs in CI.
+
+## Local ports
+API on 8070 (8000 was taken on the build machine), Postgres on 54329, web on 3000.
