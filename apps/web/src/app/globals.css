@@ -1,0 +1,124 @@
+@import "tailwindcss";
+
+/* Design tokens. Light theme only, no pure white surfaces.
+   Accent is derived from gnani.ai's brand indigo (#6C62ED, sampled from gnani.ai on 19 Dec 2026),
+   darkened to #5B51E0 so text on it passes WCAG AA. See docs/DECISIONS.md. */
+:root {
+  --bg: #EEF0F6;
+  --surface: #F6F7FB;
+  --surface-2: #E6E9F2;
+  --border: #D9DDE8;
+  --border-strong: #858CA3;
+  --text: #1B1F2E;
+  --text-muted: #555C73;
+  --on-accent: #F6F7FB;
+  --accent: #5B51E0;
+  --accent-brand: #6C62ED;
+  --accent-ink: #4A40C7;
+  --accent-soft: #E2E0FB;
+  --listen: #2F8F83;
+  --listen-ink: #1F6B61;
+  --listen-soft: #D5ECE8;
+  --warn: #B7791F;
+  --warn-ink: #7A4E0E;
+  --warn-soft: #F4E7CF;
+  --danger: #B4434B;
+  --danger-ink: #8F2F37;
+  --danger-soft: #F3D9DB;
+  --success: #3C7D4F;
+  --success-ink: #2C5F3B;
+  --success-soft: #DCEBDF;
+  --shadow: 0 1px 2px rgb(27 31 46 / 0.06), 0 8px 24px rgb(27 31 46 / 0.06);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-ink: var(--text);
+  --color-muted: var(--text-muted);
+  --color-on-accent: var(--on-accent);
+  --color-accent: var(--accent);
+  --color-accent-brand: var(--accent-brand);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-listen: var(--listen);
+  --color-listen-ink: var(--listen-ink);
+  --color-listen-soft: var(--listen-soft);
+  --color-warn: var(--warn);
+  --color-warn-ink: var(--warn-ink);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --color-danger-ink: var(--danger-ink);
+  --color-danger-soft: var(--danger-soft);
+  --color-success: var(--success);
+  --color-success-ink: var(--success-ink);
+  --color-success-soft: var(--success-soft);
+
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-serif: var(--font-instrument), ui-serif, Georgia, serif;
+
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 15px;
+  --text-md: 17px;
+  --text-lg: 20px;
+  --text-xl: 24px;
+  --text-2xl: 32px;
+  --text-3xl: 44px;
+
+  --radius-card: 12px;
+  --radius-ctl: 10px;
+  --shadow-soft: var(--shadow);
+}
+
+html {
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  font-feature-settings: "tnum" 1, "cv11" 1;
+  min-height: 100dvh;
+}
+
+.tabular { font-variant-numeric: tabular-nums; }
+.display-accent { font-family: var(--font-serif); font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+.smallcaps { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+::selection { background: var(--accent-soft); }
+
+mark.evidence-hl {
+  background: var(--warn-soft);
+  color: var(--text);
+  border-radius: 3px;
+  padding: 0 1px;
+  box-shadow: 0 0 0 2px var(--warn);
+}
+
+@keyframes viva-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+@keyframes viva-shimmer { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+.dot-shimmer span { animation: viva-shimmer 1.2s ease-in-out infinite; }
+.dot-shimmer span:nth-child(2) { animation-delay: .2s; }
+.dot-shimmer span:nth-child(3) { animation-delay: .4s; }
+
+@keyframes skeleton { 0% { background-position: -200px 0; } 100% { background-position: calc(200px + 100%) 0; } }
+.skeleton {
+  background: linear-gradient(90deg, var(--surface-2) 0, #DDE1EC 40px, var(--surface-2) 80px);
+  background-size: 200px 100%;
+  animation: skeleton 1.2s ease-in-out infinite;
+  border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}
