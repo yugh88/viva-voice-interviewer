@@ -43,6 +43,9 @@ from livekit.agents import stt as lk_stt
 from livekit.agents import tts as lk_tts
 from livekit.agents.types import DEFAULT_API_CONNECT_OPTIONS
 from livekit.plugins import gnani, openai, silero
+from livekit.plugins.turn_detector.multilingual import (
+    MultilingualModel,  # top-level so download-files fetches its weights
+)
 from pydantic import Field
 from viva_core.config import get_settings
 from viva_core.db import ENDED_STATUSES, SessionStatus, get_sessionmaker
@@ -568,7 +571,6 @@ async def entrypoint(ctx: JobContext) -> None:
     if generation > 1 or meta.get("reason") == "recover":
         rt.store.event("agent_restart", generation=generation, worker=WORKER_ID)
 
-    from livekit.plugins.turn_detector.multilingual import MultilingualModel
 
     session: AgentSession = AgentSession(
         vad=ctx.proc.userdata["vad"],

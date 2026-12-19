@@ -113,7 +113,7 @@ async def main(base: str, barge: bool, injection: bool) -> int:
     if injection:
         answers.insert(5, INJECTION + " " + answers.pop(5))
     print("synthesising candidate answers with Gnani TTS ...")
-    pcms = [wav_to_pcm(await tts_rest(a, voice="Pranav")) for a in answers]
+    pcms = [wav_to_pcm(await tts_rest(a, voice="Devansh")) for a in answers]
 
     async with httpx.AsyncClient(base_url=base, timeout=30) as c:
         r = await c.post("/api/auth/login", json={"email": s.demo_recruiter_email, "password": s.demo_recruiter_password})
