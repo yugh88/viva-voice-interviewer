@@ -1,0 +1,9 @@
+# Local dev: Postgres only. Run the API, worker, agent and web from your shell (see docs/RUNBOOK.md).
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: viva, POSTGRES_PASSWORD: viva, POSTGRES_DB: viva }
+    ports: ["54329:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+volumes:
+  pgdata:

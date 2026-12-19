@@ -1,0 +1,26 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+node_modules/
+.next/
+apps/web/.next/
+apps/web/test-results/
+apps/web/playwright-report/
+*.egg-info/
+build/
+dist/
+.DS_Store
+scripts/voice_audition/*.wav
+scripts/sim_audio/*.wav
+.vercel
+
+# local-only build notes and tool-generated agent files
+docs/BUILD_PROMPT.md
+apps/web/AGENTS.md
+apps/web/CLAUDE.md
