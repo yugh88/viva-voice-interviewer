@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, Link2, Lock, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Copy, ExternalLink, Link2, Lock, Plus, Sparkles, Trash2 } from "lucide-react";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -188,6 +188,7 @@ function ShareSection({ roleId, lockedVersion }: { roleId: string; lockedVersion
               <div className="mt-4 flex items-center gap-2 rounded-[10px] bg-accent-soft p-3">
                 <code className="min-w-0 flex-1 truncate font-mono text-[13px] text-accent-ink">{link}</code>
                 <Button size="sm" variant="secondary" onClick={() => copy(link)}><Copy /> Copy</Button>
+                <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-[10px] border border-border bg-surface px-3 text-[13px] font-medium hover:bg-surface-2"><ExternalLink className="size-4" aria-hidden /> Open</a>
               </div>
             )}
             {link && <p className="mt-2 text-[12px] text-muted">This link is shown once and works for one interview. Plan v{lockedVersion}.</p>}

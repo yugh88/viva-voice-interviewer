@@ -1,5 +1,6 @@
 import { ArrowRight, FileSearch, Mic, ShieldCheck } from "lucide-react";
 import Link from "next/link";
+import { JoinInterview } from "@/components/join-interview";
 
 export default function Home() {
   return (
@@ -22,6 +23,7 @@ export default function Home() {
           <Link href="/login" className="inline-flex h-12 items-center gap-2 rounded-[10px] bg-accent px-6 text-[17px] font-medium text-on-accent hover:bg-accent-ink">Open the recruiter app <ArrowRight className="size-4" aria-hidden /></Link>
           <Link href="/architecture" className="inline-flex h-12 items-center rounded-[10px] border border-border bg-surface px-6 text-[17px] font-medium hover:bg-surface-2">How it works</Link>
         </div>
+        <div className="mt-12 max-w-2xl"><JoinInterview /></div>
         <section className="mt-20 grid gap-4 sm:grid-cols-3" aria-label="What Viva does">
           {[
             { icon: Mic, t: "A real conversation", b: "Low-latency voice with natural turn-taking. Candidates can interrupt, think out loud, refresh or drop off and pick up where they left off." },
