@@ -39,6 +39,7 @@ from livekit.agents import (
     function_tool,
     room_io,
 )
+from livekit.agents import llm as lk_llm
 from livekit.agents import stt as lk_stt
 from livekit.agents import tts as lk_tts
 from livekit.agents.types import DEFAULT_API_CONNECT_OPTIONS
@@ -58,6 +59,7 @@ from viva_core.orchestrator import (
     Phase,
     PlanSpec,
 )
+from viva_core.speech_filter import SpeechFilter
 
 from .store import Store, load_context, worker_heartbeat
 
@@ -113,13 +115,24 @@ def build_stt(keyterms: list[str]) -> lk_stt.STT:
     return primary
 
 
-def build_llm() -> openai.LLM:
+def _llm(model: str) -> openai.LLM:
     s = get_settings()
     kw: dict[str, Any] = {}
-    if "gpt-oss" in s.llm_model:
+    if "gpt-oss" in model:
         kw["reasoning_effort"] = os.environ.get("LLM_REASONING_EFFORT", "low")
-    return openai.LLM(model=s.llm_model, base_url=s.llm_base_url, api_key=s.llm_api_key, temperature=0.5,
+    return openai.LLM(model=model, base_url=s.llm_base_url, api_key=s.llm_api_key, temperature=0.5,
                       parallel_tool_calls=False, max_completion_tokens=400, **kw)
+
+
+def build_llm() -> lk_llm.LLM:
+    """Primary model, plus a fallback with its own rate limit: Groq's free tier returns 429
+    on tokens-per-minute during a busy interview, and the fallback keeps the turn going."""
+    s = get_settings()
+    primary = _llm(s.llm_model)
+    fallback = os.environ.get("LLM_FALLBACK_MODEL", "openai/gpt-oss-20b")
+    if not fallback or fallback == s.llm_model:
+        return primary
+    return lk_llm.FallbackAdapter([primary, _llm(fallback)], attempt_timeout=8.0, max_retry_per_llm=0, retry_interval=0.3)
 
 
 KEYTERMS = ["API", "PostgreSQL", "Postgres", "Redis", "Kafka", "Kubernetes", "Docker", "idempotency",
@@ -141,14 +154,44 @@ class Interviewer(Agent):
         await self.rt.on_user_turn(turn_ctx, new_message)
 
     async def llm_node(self, chat_ctx, tools, model_settings):  # type: ignore[no-untyped-def]
+        """Streams the LLM reply through SpeechFilter: invisible characters are stripped, text is
+        released a whole sentence at a time, and if the model degenerates into junk we stop it
+        and speak the orchestrator's approved question instead (see viva_core.speech_filter)."""
         self.rt.reply_text = []
         self.rt.llm_started_at = time.time()
-        async for chunk in Agent.default.llm_node(self, chat_ctx, tools, model_settings):
+        f = SpeechFilter()
+        stream = Agent.default.llm_node(self, chat_ctx, tools, model_settings)
+        async for chunk in stream:
+            text = None
             if isinstance(chunk, str):
-                self.rt.reply_text.append(chunk)
-            elif getattr(chunk, "delta", None) is not None and getattr(chunk.delta, "content", None):
-                self.rt.reply_text.append(chunk.delta.content)
-            yield chunk
+                text = chunk
+            elif getattr(chunk, "delta", None) is not None:
+                text = chunk.delta.content
+                if chunk.delta.tool_calls:
+                    chunk.delta.content = None
+                    yield chunk  # tool calls pass through untouched
+            if not text:
+                continue
+            for sentence in f.feed(text):
+                self.rt.reply_text.append(sentence)
+                yield sentence
+            if f.degenerate:
+                break
+        if f.degenerate:
+            log.warning("llm output degenerated; spoken so far: %r", f.spoken[:120])
+            self.rt.store.event("llm_degenerate", spoken=f.spoken[:200])
+            approved = self.rt.approved_text
+            if approved and approved.strip().lower()[:40] not in f.spoken.lower():
+                self.rt.approved_text = None
+                self.rt.reply_text.append(approved)
+                yield approved
+            aclose = getattr(stream, "aclose", None)
+            if aclose:
+                await aclose()
+            return
+        for sentence in f.flush():
+            self.rt.reply_text.append(sentence)
+            yield sentence
 
     # ---- tools (validated by the orchestrator) ----
     @function_tool()
@@ -232,6 +275,7 @@ class Runtime:
         self.paused_reason: str | None = "waiting_for_candidate"
         self.reply_text: list[str] = []
         self.reply_kind = "ack"
+        self.approved_text: str | None = None  # what the orchestrator approved for the next line
         self.llm_started_at: float | None = None
         self.user_speech_end: float | None = None
         self.user_speech_start: float | None = None
@@ -250,6 +294,8 @@ class Runtime:
         )
 
     def tool(self, name: str, r: Any) -> str:
+        if r.say_next:
+            self.approved_text = r.say_next
         self.reply_kind = {"begin": "question", "advance": "question", "probe": "probe", "repeat": "question"}.get(name, self.reply_kind) if r.say_next else self.reply_kind
         if not r.ok:
             self.store.event("tool_rejected", tool=name, message=r.message[:200])
@@ -309,6 +355,7 @@ class Runtime:
 
     async def on_user_turn(self, turn_ctx: ChatContext, msg: ChatMessage) -> None:
         assert self.session and self.agent
+        self.approved_text = None
         text = msg.text_content or ""
         sig = self.orch.on_candidate_turn(text)
         if sig["injection"]:

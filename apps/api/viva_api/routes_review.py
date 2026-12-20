@@ -28,6 +28,7 @@ from viva_core.db import (
 )
 from viva_core.evaluation.recommend import FORMULA
 from viva_core.jobs import enqueue
+from viva_core.speech_filter import tidy
 
 from . import livekit_svc as lk
 from .integrity import PROCTOR_EVENT_TYPES, summarize
@@ -100,7 +101,9 @@ async def review(sid: UUID, user: User = Depends(current_user), db: AsyncSession
         "scores": scores_out,
         "flags": flags_out,
         "turns": [{
-            "id": str(t.id), "seq": t.seq, "speaker": t.speaker, "text": t.text, "spoken_text": t.spoken_text,
+            "id": str(t.id), "seq": t.seq, "speaker": t.speaker,
+            "text": tidy(t.text) if t.speaker == "agent" else t.text,
+            "spoken_text": tidy(t.spoken_text) if t.speaker == "agent" else t.spoken_text,
             "interrupted": t.interrupted, "kind": t.kind, "started_at": t.started_at.isoformat() if t.started_at else None,
             "elapsed_ms": t.elapsed_active_ms, "plan_item_id": str(t.plan_item_id) if t.plan_item_id else None,
             "latency": None if t.seq not in metrics else {
