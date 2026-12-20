@@ -8,7 +8,7 @@ Viva runs a structured, real-time **voice interview** from a shareable link. It 
 | **Recruiter sign-in** | `/login`, prefilled with the public demo account (`recruiter@viva.demo`) |
 | **Try an interview** | Sign in → **Roles** → *Backend Engineer, SDE-1* → **Create link** → **Open** (or paste the link on the home page) |
 | **Architecture page** | https://viva-voice-interviewer.vercel.app/architecture |
-| **Demo video** | _link added after recording_ |
+| **Demo video** | [youtu.be/I5aWcbmAEb8](https://youtu.be/I5aWcbmAEb8) (4:24) |
 
 ## Contents
 
