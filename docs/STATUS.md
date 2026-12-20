@@ -3,7 +3,7 @@
 Last updated: 2026-12-20.
 
 ## Verified locally (ran, passed)
-- `pytest -m "not live"`: 32 passed (orchestrator rules, quote verification, recommendation, blinding, injection-span rejection, stub-LLM pipeline, lease concurrency on real Postgres, integrity summaries and still validation).
+- `pytest -m "not live"`: 38 passed (orchestrator rules, quote verification, recommendation, blinding, injection-span rejection, stub-LLM pipeline, lease concurrency on real Postgres, integrity summaries and still validation, the speech filter on the exact junk text from the first real session).
 - `ruff`, `mypy --strict` (orchestrator + evaluation), ESLint, `tsc`, `next build` (12 routes): clean.
 - Alembic migration applies (26 tables); seed is idempotent.
 - API smoke (`scripts/smoke_api.sh`): login, invite info, token refused before consent (403), second browser refused (409), auth required (401), ops summary.
@@ -16,9 +16,12 @@ Last updated: 2026-12-20.
 - Camera integrity monitoring in headless Chrome with a fake camera: MediaPipe WASM and models load under the production CSP, sampling runs, the self-view reports "We can't see your face" for the test pattern, and counters post every 10 s. Face, gaze, phone and person detection on a real face are not verified yet; the first real session will show them.
 - Deployed: web on Vercel, API on Render, agent on LiveKit Cloud (`ap-south`), database on Neon (migrated and seeded).
 
+- First real interview, 20 Dec 2026 (the recorded demo): 4:27, ended by the candidate, evaluated. Scorecard with verified quotes (0 of 3 proposed quotes discarded), two competencies correctly marked insufficient evidence, the prompt-injection attempt flagged and ignored. Measured on `/ops` over 8 agent turns: voice-to-voice p50 2.19 s / p95 4.87 s (above the 1.2 s target), end-of-turn 998 ms p50, STT final 770 ms, LLM first token 323 ms, TTS first byte 185 ms. Camera: face visible 100%, looking at the screen 99%, no phone, no second person.
+- That session found a bug: in four turns the LLM's text degenerated into runs of invisible characters and ellipses, Gnani TTS returned no audio for it, and Groq hit its token-per-minute limit (seven 429s). Fixed with a speech filter before TTS and a fallback LLM (see DECISIONS); unit-tested on the exact text, deployed to LiveKit Cloud, not yet re-run in a live interview.
+
 ## Not yet verified
-- A complete interview through to the scorecard. The simulated candidate did not wait for the agent's replies, so the reply path was not exercised; testing was stopped there to save provider quota. The first full real session will be the recorded demo.
-- Latency percentiles, barge-in feel, recovery timings, CPU per session: not measured yet, so not quoted. They will come from `/ops` after real sessions.
+- The speech-filter and fallback-LLM fix in a second live interview.
+- Recovery timings and CPU per session under load.
 - Live injection test set (marked `live`).
 
 ## Known gaps / roadmap
